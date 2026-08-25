@@ -3,7 +3,7 @@
     PROJECT_ADMIN: "project-admin",
     MEMBER: "member"
  }
- export const AvailableRole = Object.values(UserRolesEnum);
+ export const AvailableUserRole = Object.values(UserRolesEnum);
  
  export const TaskStatusEnum = {
     TODO: "todo",

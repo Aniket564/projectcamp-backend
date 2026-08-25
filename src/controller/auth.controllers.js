@@ -7,6 +7,7 @@ import {
   forgotPasswordMailgenContent,
   sendEmail,
 } from "../utils/mail.js";
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
    
 const generateAccessAndRefreshToken = async (userId)=>{
@@ -77,7 +78,7 @@ const registerUser = asyncHandler(async (req,res)=>{
 });
 
 const login = asyncHandler(async (req, res) => {
-    const {email, password, username} = req.body;
+    const {email, password } = req.body;
 
     if(!email) {
         throw new ApiError(400, "Email is required")
@@ -102,9 +103,10 @@ const login = asyncHandler(async (req, res) => {
     )
 
     const options = {
-        httpOnly: true,
-        secure: true
-    }
+    httpOnly: true,
+    secure: false,
+    sameSite: "lax"
+    };
 
     return res
         .status(200)
@@ -136,7 +138,8 @@ const logoutUser = asyncHandler(async (req, res) =>{
     );
     const options = {
         httpOnly: true,
-        secure: true
+        secure: false,
+        sameSite: "lax"
     };
 
     return res
@@ -158,13 +161,13 @@ const verifyEmail = asyncHandler(async (req, res) => {
      let hashedToken = crypto
         .createHash("sha256")
         .update(verificationToken)
-        .digest(hax)
+        .digest("hex")
 
 
-        await User.findOne({
-            emailVerificationToken: hashedToken,
-            emailVerificationExpiry: {$gt: Date.now()}
-        })
+const user = await User.findOne({
+        emailVerificationToken: hashedToken,
+        emailVerificationExpiry: { $gt: Date.now() }
+});
         if (!user) {
             throw new ApiError(400,"Token is invalid or expired");
             
@@ -197,7 +200,7 @@ if (!user) {
     
 }
 if (user.isEmailVerified) {
-    throw new ApiError("Email is already verified");
+    throw new ApiError(400, "Email is already verified");
 }
 
     const{unHashedToken,hashedToken,tokenExpiry} = user.generateTemporaryToken();
@@ -251,12 +254,13 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     }
 
     const options = {
-      httpOnly: true,
-      secure: true,
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax"
     };
 
     const { accessToken, refreshToken: newRefreshToken } =
-      await generateAccessAndRefreshTokens(user._id);
+      await generateAccessAndRefreshToken(user._id);
 
     user.refreshToken = newRefreshToken;
     await user.save();
@@ -330,7 +334,7 @@ const resetForgotPassword = asyncHandler(async (req, res) => {
   });
 
   if (!user) {
-    throw new ApiError(489, "Token is invalid or expired");
+    throw new ApiError(400, "Token is invalid or expired");
   }
 
   user.forgotPasswordExpiry = undefined;
